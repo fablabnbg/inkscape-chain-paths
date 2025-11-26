@@ -22,10 +22,11 @@
 #        Started python3 compatibility.
 # 2020-05-27 vi, V0.7 -- Upgrade to Inkscape 1.0. Write debug info to inkex debug dialog.
 # 2025-11-26 jm, V0.8 -- Upgrade to Inkscape 1.4
+# 2025-11-26 jm, V0.9 -- Skip instead of aborting on non-paths
 
 from __future__ import print_function
 
-__version__ = '0.8'        # Keep in sync with chain_paths.inx ca line 22
+__version__ = '0.9'        # Keep in sync with chain_paths.inx ca line 22
 __author__ = 'Juergen Weigert <juergen@fabmail.org>'
 __credits__ = ['Juergen Weigert', 'Veronika Irvine', 'Jona Mainberger']
 
@@ -174,8 +175,8 @@ class ChainPaths(inkex.Effect):
       node = element
       id = element.get_id()
       if node.tag != inkex.addNS('path', 'svg'):
-        inkex.errormsg(_("Object "+ str(id) + " is not a path. Try\n  - Path->Object to Path\n  - Object->Ungroup"))
-        return
+        inkex.errormsg(_("Object "+ str(id) + " is not a path. Try\n  - Path->Object to Path\n  - Object->Ungroup. Skipping object"))
+        continue
       if debug: inkex.utils.debug("id=" + str(id) + ", tag=" + str(node.tag))
       path_d = inkex.paths.CubicSuperPath(inkex.paths.Path(node.get('d')))
       sub_idx = -1
@@ -209,6 +210,8 @@ class ChainPaths(inkex.Effect):
     for element in self.svg.selection:
       node = element
       id = node.get_id()
+      if node.tag != inkex.addNS('path', 'svg'):
+        continue
       # path_style = simplestyle.parseStyle(node.get('style'))
       path_d = inkex.paths.CubicSuperPath(inkex.paths.Path(node.get('d')))
       # ATTENTION: for parsePath() it is the same, if first and last point coincide, or if the path is really closed.
