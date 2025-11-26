@@ -38,7 +38,7 @@ debug = False
 # search path, so that inkscape libraries are found when we are standalone.
 sys_platform = sys.platform.lower()
 if sys_platform.startswith('win'):        # windows
-  sys.path.append('C:\Program Files\Inkscape\share\extensions')
+  sys.path.append(r'C:\Program Files\Inkscape\share\extensions')
 elif sys_platform.startswith('darwin'):   # mac
   sys.path.append('/Applications/Inkscape.app/Contents/Resources/extensions')
 else:                                     # linux
@@ -212,7 +212,7 @@ class ChainPaths(inkex.Effect):
       # path_style = simplestyle.parseStyle(node.get('style'))
       path_d = inkex.paths.CubicSuperPath(inkex.paths.Path(node.get('d')))
       # ATTENTION: for parsePath() it is the same, if first and last point coincide, or if the path is really closed.
-      path_closed = True if re.search("z\s*$", node.get('d')) else False
+      path_closed = True if re.search(r"z\s*$", node.get('d')) else False
       new = []
       cur_idx = -1
       for chain in path_d:
