@@ -21,12 +21,14 @@
 #        Workaround for cubicsuperpath.parsePath/formatPath limitation.
 #        Started python3 compatibility.
 # 2020-05-27 vi, V0.7 -- Upgrade to Inkscape 1.0. Write debug info to inkex debug dialog.
+# 2025-11-26 jm, V0.8 -- Upgrade to Inkscape 1.4
+# 2025-11-26 jm, V0.9 -- Skip instead of aborting on non-paths
 
 from __future__ import print_function
 
-__version__ = '0.7'        # Keep in sync with chain_paths.inx ca line 22
+__version__ = '0.9'        # Keep in sync with chain_paths.inx ca line 22
 __author__ = 'Juergen Weigert <juergen@fabmail.org>'
-__credits__ = ['Juergen Weigert', 'Veronika Irvine']
+__credits__ = ['Juergen Weigert', 'Veronika Irvine', 'Jona Mainberger']
 
 import sys, os, shutil, time, logging, tempfile, math
 import re
@@ -37,7 +39,7 @@ debug = False
 # search path, so that inkscape libraries are found when we are standalone.
 sys_platform = sys.platform.lower()
 if sys_platform.startswith('win'):        # windows
-  sys.path.append('C:\Program Files\Inkscape\share\extensions')
+  sys.path.append(r'C:\Program Files\Inkscape\share\extensions')
 elif sys_platform.startswith('darwin'):   # mac
   sys.path.append('/Applications/Inkscape.app/Contents/Resources/extensions')
 else:                                     # linux
@@ -169,11 +171,12 @@ class ChainPaths(inkex.Effect):
       return
 
     segments = []
-    for id in self.svg.selected:
-      node = self.svg.selected[id]
+    for element in self.svg.selection:
+      node = element
+      id = element.get_id()
       if node.tag != inkex.addNS('path', 'svg'):
-        inkex.errormsg(_("Object "+ str(id) + " is not a path. Try\n  - Path->Object to Path\n  - Object->Ungroup"))
-        return
+        inkex.errormsg(_("Object "+ str(id) + " is not a path. Try\n  - Path->Object to Path\n  - Object->Ungroup. Skipping object"))
+        continue
       if debug: inkex.utils.debug("id=" + str(id) + ", tag=" + str(node.tag))
       path_d = inkex.paths.CubicSuperPath(inkex.paths.Path(node.get('d')))
       sub_idx = -1
@@ -204,12 +207,15 @@ class ChainPaths(inkex.Effect):
     # chain the segments
     obsoleted = 0
     remaining = 0
-    for id in self.svg.selected:
-      node = self.svg.selected[id]
+    for element in self.svg.selection:
+      node = element
+      id = node.get_id()
+      if node.tag != inkex.addNS('path', 'svg'):
+        continue
       # path_style = simplestyle.parseStyle(node.get('style'))
       path_d = inkex.paths.CubicSuperPath(inkex.paths.Path(node.get('d')))
       # ATTENTION: for parsePath() it is the same, if first and last point coincide, or if the path is really closed.
-      path_closed = True if re.search("z\s*$", node.get('d')) else False
+      path_closed = True if re.search(r"z\s*$", node.get('d')) else False
       new = []
       cur_idx = -1
       for chain in path_d:
